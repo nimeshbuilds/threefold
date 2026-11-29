@@ -1,0 +1,22 @@
+# Threefold SOC runbook
+
+Threefold is a macOS Electron desktop client for Claude, ChatGPT and Gemini. Conversations and attachments live on the user's machine. Requests can cross into model APIs or a locally installed subscription CLI, and coding sessions act in a user-selected project. A case may therefore need a desktop maintainer, a provider account owner and a release maintainer. The [organization SOC playbook](https://github.com/nimeshbuilds/.github/blob/main/bot/soc.md) covers severity, private escalation and verification.
+
+## Boundaries and review assignments
+
+| Owner | Evidence to inspect |
+| --- | --- |
+| Desktop application security | Trace renderer requests through preload IPC to the main process. Check window sandboxing, navigation handling and the limits on generated previews. API credentials go through Electron safeStorage. Conversation records use local JSON files. Treat a user's data-directory backup as sensitive. [Window setup](../src/main/index.ts) · [IPC handlers](../src/main/ipc.ts) · [Key storage](../src/main/secrets.ts) · [Local store](../src/main/store.ts) |
+| Coding and integrations maintainer | Match the report to API-key or subscription mode and the exact provider. The built-in tool handlers gate edits and command requests. Claude Code can delegate permission prompts through a local bridge. Subscription Codex uses workspace-write sandboxing with a different approval model. Check what the selected adapter actually enforces. [Agent tools](../src/main/code/agentTools.ts) · [Permission bridge](../src/main/code/permissionBridge.ts) · [Codex adapter](../src/main/code/codexCli.ts) |
+| Import and handoff maintainer | An inbound link signals the app to inspect local handoff material. Sender identity is a claim. Check bounds, file ownership and user confirmation before any provider transfer. Review provider ZIP/JSON imports separately from inbox and clipboard handling. [Incoming handoffs](../src/main/incoming.ts) · [Import service](../src/main/importService.ts) |
+| Release maintainer | Correlate the tag, ZIP, checksum, bundle ID and version with the updater's decisions. The release script uses ad hoc macOS signing. Its seal verifies integrity and supplies no Apple Developer ID publisher identity. Include the website and distributed handoff skill in impact assessment. [Updater](../src/main/updater.ts) · [Release packaging](../scripts/release.mjs) · [Website](../docs) · [Skill source](../skills/threefolds/SKILL.md) |
+
+## Triage and recovery
+
+Prioritize reports of an unexpected provider transmission, a local tool action inconsistent with the user's selected mode or consent, or a release asset that differs from the recorded artifact. Keep the app version, OS version, mode, provider, operation category and timestamp in the case. Record a digest or redacted decision message where relevant. Ask for a synthetic handoff, conversation or export if content is necessary. Raw clipboard dumps, conversation backups, API keys and CLI sign-in state belong outside the case.
+
+For a suspected local disclosure, ask the user to pause the affected feature and preserve the version and decision evidence. The credential owner can revoke a key or session if evidence indicates exposure. A release mismatch goes immediately to the release maintainer to hold distribution, preserve asset metadata, compare against trusted build records and publish a reviewed correction. Website or skill distribution changes belong in this repository. The former website repository points maintainers here. [Archive handoff](https://github.com/nimeshbuilds/threefold-site/blob/main/README.md)
+
+## Verification
+
+From a disposable checkout with the locked dependencies installed, run `pnpm typecheck` and `pnpm test:run`. The default suite includes fixture-based CLI, handoff, import and updater tests. Use a benign file and a temporary project to verify that a rejected operation leaves files unchanged and an allowed operation still works. Keep provider keys and real account sessions out of the test environment. Record which paths were exercised, the tested build and any macOS packaging checks still pending. For a distribution incident, close after a second reviewer matches the corrected artifact to a trusted build and checks the public download and skill references. [Test selection](../vitest.config.ts) · [Fake CLI](../tests/fixtures/fake-cli.mjs) · [Updater tests](../tests/update.test.ts)
