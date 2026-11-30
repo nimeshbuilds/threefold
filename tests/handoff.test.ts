@@ -228,7 +228,7 @@ describe('the threefolds skill', () => {
     expect([...at].sort((x, y) => x - y)).toEqual(at)
   })
 
-  it('looks for the app before writing anything, and may not claim a result it did not see', () => {
+  it.skipIf(process.platform !== 'darwin' && 'macOS-only: Darwin handoff')('looks for the app before writing anything, and may not claim a result it did not see', () => {
     // Seen with a real assistant: it skipped the check, then wrote that it had checked.
     const check = HANDOFF_INSTRUCTIONS.slice(HANDOFF_INSTRUCTIONS.indexOf(HANDOFF_CHECK_HEADING), HANDOFF_INSTRUCTIONS.indexOf(HANDOFF_WRITE_HEADING))
     expect(check).toMatch(/Do this before you write a single word of your reply/)

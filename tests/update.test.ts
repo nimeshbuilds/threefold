@@ -188,7 +188,7 @@ function makeApp(dir: string, version: string, id = APP_BUNDLE_ID): string {
 const versionOf = (app: string): string =>
   execFileSync('plutil', ['-extract', 'CFBundleShortVersionString', 'raw', path.join(app, 'Contents', 'Info.plist')], { encoding: 'utf8' }).trim()
 
-describe('checking for and installing an update', () => {
+describe.skipIf(process.platform !== 'darwin' && 'macOS-only: requires codesign')('checking for and installing an update', () => {
   let server: http.Server
   let base: string
   const files = new Map<string, { body: Buffer | string; status?: number }>()
